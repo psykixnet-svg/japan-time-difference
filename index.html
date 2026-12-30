@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>日本との時差</title>
+<meta name="claude:search" content="日本時間を一番上に置き、登録した国の現地時刻を下に並べる時差アプリ。中央の赤線が日本の現在時刻を示し、帯を左右に動かすと全部の国の時刻が連動する。国ごとの角丸カードと時間の帯が、現地の空の色で昼夜を表す。日本の時刻は手入力もでき、登録した国は同じ人のPCとiPhoneで同期する。世界時計、時差計算、world clock、time zone converter。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+JP:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0f24);--ink:light-dark(#0b1330,#eef2ff);--soft:light-dark(#55607f,#a9b3d4);--fill:light-dark(#e8eefb,#1d2750);--red:#ff2d2d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif;font-synthesis:none;-webkit-text-size-adjust:100%}
+main{max-width:760px;margin:auto;padding-bottom:110px}
+header{display:flex;align-items:center;gap:8px;padding:10px 16px}
+h1{font-size:20px;margin:0 auto 0 0}
+button{font:inherit;font-weight:600;color:var(--ink);background:var(--fill);border:0;border-radius:22px;min-height:44px;min-width:44px;padding:0 16px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid #2f7bff;outline-offset:2px}
+ul{list-style:none;margin:0;padding:0}
+.row{position:relative;padding:4px 12px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.row:active{cursor:grabbing}
+.row.home{position:sticky;top:0;z-index:2;background:var(--bg)}
+.card{border-radius:24px;padding:12px 14px;transition:background-color .2s}
+.row::after{content:"";position:absolute;inset:0 auto 0 50%;width:4px;margin-left:-2px;background:var(--red);border:solid #fff;border-width:0 1px;pointer-events:none}
+canvas:focus-visible{outline-offset:2px}
+.head{display:flex;justify-content:space-between;align-items:center;height:62px;margin-bottom:8px}
+.head>div{width:calc(50% - 12px)}
+.name b,.name span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name b{font-size:17px}.name span,.sub{font-size:14px}
+.when{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.when b{display:block;font-family:"Bebas Neue",sans-serif;font-size:43px;line-height:1;font-weight:400;letter-spacing:1px}
+.home .head{height:76px}
+.when input{display:block;width:100%;font-family:"Bebas Neue",sans-serif;font-size:56px;line-height:1;font-weight:400;letter-spacing:1px;height:56px;padding:0;border:0;border-radius:10px;background:none;color:inherit;text-align:right;text-decoration:underline dotted 2px;text-underline-offset:5px;cursor:text;user-select:text;-webkit-user-select:text}
+#sync{padding:14px 16px;margin:0;color:var(--soft);font-size:14px;text-align:center}
+.tools{display:none;justify-content:flex-end;gap:4px}
+.tools button{padding:0;background:#fff;color:#0b1330}
+.tools .del{background:#c4122a;color:#fff;padding:0 10px}
+.edit .row:not(.home) .when{display:none}.edit .tools{display:flex}
+canvas{display:block;width:100%;height:28px;border-radius:14px}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+#empty{padding:36px 16px;color:var(--soft);text-align:center}
+#bar{position:fixed;inset:auto 0 0;z-index:3;background:var(--bg);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:8px}
+#state{width:150px;text-align:center;line-height:1.25;padding:3px 6px;white-space:pre-line}
+#state.moved{background:var(--red);color:#1a0000}
+#undo{position:fixed;inset:auto 12px calc(76px + env(safe-area-inset-bottom));z-index:4;max-width:420px;margin:auto;background:#0b1330;color:#fff;border-radius:28px;padding:6px 6px 6px 18px;display:flex;align-items:center;justify-content:space-between}
+#undo[hidden],#empty[hidden]{display:none}
+#undo button{background:#fff;color:#0b1330}
+dialog{width:min(560px,100%);max-width:none;height:min(720px,88dvh);max-height:none;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;padding:0;background:var(--bg);color:var(--ink);overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#0008}
+.find{display:flex;gap:8px;padding:14px 16px}
+.find input{flex:1;font:inherit;font-size:16px;min-height:44px;border:0;border-radius:22px;padding:0 18px;background:var(--fill);color:var(--ink)}
+#hits{overflow-y:auto;flex:1;overscroll-behavior:contain;padding:0 16px 24px}
+#hits button{display:flex;width:100%;align-items:center;gap:10px;background:none;border-radius:8px;padding:10px 4px;text-align:left}
+#hits span{color:var(--soft);font-weight:500;flex:1}
+#hits p{color:var(--soft)}
+@media(min-width:700px){dialog{margin:auto;border-radius:24px}}
+</style>
+</head>
+<body>
+<main id="app">
+<header><h1>日本との時差</h1><button id="edit" aria-pressed="false">編集</button><button id="add">国を追加</button></header>
+<ul id="list"></ul>
+<p id="sync" role="status"></p>
+<p id="empty" hidden>「国を追加」から、時差を見たい国を選んでください。</p>
+</main>
+<div id="undo" role="status" hidden><span id="undoText"></span><button id="undoBtn">元に戻す</button></div>
+<div id="bar"><button id="back" aria-label="1時間前へ">−1時間</button><button id="state" aria-label="現在時刻に戻す"></button><button id="fwd" aria-label="1時間後へ">＋1時間</button></div>
+<dialog id="dlg" aria-label="国を追加">
+<div class="find"><input id="q" type="search" placeholder="国名・都市名で検索" aria-label="国名・都市名で検索" autocomplete="off"><button id="close">閉じる</button></div>
+<div id="hits"></div>
+</dialog>
+<script>
+{
+const $=id=>document.getElementById(id), H=36e5, D=24*H, Q=9e5, KEY='jisa.cities';
+// 国|都市|タイムゾーン|英語名
+const PLACES=`韓国|ソウル|Asia/Seoul|korea seoul
+中国|北京・上海|Asia/Shanghai|china beijing shanghai
+台湾|台北|Asia/Taipei|taiwan taipei
+香港|香港|Asia/Hong_Kong|hong kong
+フィリピン|マニラ|Asia/Manila|philippines manila
+ベトナム|ホーチミン|Asia/Ho_Chi_Minh|vietnam ho chi minh hanoi ハノイ
+タイ|バンコク|Asia/Bangkok|thailand bangkok
+シンガポール|シンガポール|Asia/Singapore|singapore
+マレーシア|クアラルンプール|Asia/Kuala_Lumpur|malaysia kuala lumpur
+インドネシア|ジャカルタ|Asia/Jakarta|indonesia jakarta
+インドネシア|バリ島|Asia/Makassar|indonesia bali
+カンボジア|プノンペン|Asia/Phnom_Penh|cambodia phnom penh
+ミャンマー|ヤンゴン|Asia/Yangon|myanmar yangon
+モンゴル|ウランバートル|Asia/Ulaanbaatar|mongolia
+インド|デリー・ムンバイ|Asia/Kolkata|india delhi mumbai
+ネパール|カトマンズ|Asia/Kathmandu|nepal kathmandu
+スリランカ|コロンボ|Asia/Colombo|sri lanka colombo
+バングラデシュ|ダッカ|Asia/Dhaka|bangladesh dhaka
+パキスタン|カラチ|Asia/Karachi|pakistan karachi
+ウズベキスタン|タシケント|Asia/Tashkent|uzbekistan tashkent
+UAE|ドバイ|Asia/Dubai|uae dubai アラブ首長国連邦
+カタール|ドーハ|Asia/Qatar|qatar doha
+サウジアラビア|リヤド|Asia/Riyadh|saudi arabia riyadh
+イスラエル|エルサレム|Asia/Jerusalem|israel jerusalem
+イラン|テヘラン|Asia/Tehran|iran tehran
+トルコ|イスタンブール|Europe/Istanbul|turkey istanbul
+イギリス|ロンドン|Europe/London|uk england london 英国
+アイルランド|ダブリン|Europe/Dublin|ireland dublin
+フランス|パリ|Europe/Paris|france paris
+ドイツ|ベルリン|Europe/Berlin|germany berlin
+イタリア|ローマ|Europe/Rome|italy rome milan ミラノ
+スペイン|マドリード|Europe/Madrid|spain madrid barcelona バルセロナ
+ポルトガル|リスボン|Europe/Lisbon|portugal lisbon
+オランダ|アムステルダム|Europe/Amsterdam|netherlands amsterdam
+ベルギー|ブリュッセル|Europe/Brussels|belgium brussels
+スイス|チューリッヒ|Europe/Zurich|switzerland zurich
+オーストリア|ウィーン|Europe/Vienna|austria vienna
+チェコ|プラハ|Europe/Prague|czech prague
+ハンガリー|ブダペスト|Europe/Budapest|hungary budapest
+ポーランド|ワルシャワ|Europe/Warsaw|poland warsaw
+デンマーク|コペンハーゲン|Europe/Copenhagen|denmark copenhagen
+スウェーデン|ストックホルム|Europe/Stockholm|sweden stockholm
+ノルウェー|オスロ|Europe/Oslo|norway oslo
+フィンランド|ヘルシンキ|Europe/Helsinki|finland helsinki
+アイスランド|レイキャビク|Atlantic/Reykjavik|iceland reykjavik
+ギリシャ|アテネ|Europe/Athens|greece athens
+ルーマニア|ブカレスト|Europe/Bucharest|romania bucharest
+ウクライナ|キーウ|Europe/Kiev|ukraine kyiv
+ロシア|モスクワ|Europe/Moscow|russia moscow
+ロシア|ウラジオストク|Asia/Vladivostok|russia vladivostok
+エジプト|カイロ|Africa/Cairo|egypt cairo
+モロッコ|カサブランカ|Africa/Casablanca|morocco casablanca
+ナイジェリア|ラゴス|Africa/Lagos|nigeria lagos
+ケニア|ナイロビ|Africa/Nairobi|kenya nairobi
+南アフリカ|ヨハネスブルグ|Africa/Johannesburg|south africa johannesburg
+アメリカ|ニューヨーク|America/New_York|usa new york washington boston 米国 ワシントン 東部
+アメリカ|シカゴ|America/Chicago|usa chicago dallas 米国 ダラス 中部
+アメリカ|デンバー|America/Denver|usa denver 米国 山岳部
+アメリカ|フェニックス|America/Phoenix|usa phoenix arizona 米国 アリゾナ
+アメリカ|ロサンゼルス|America/Los_Angeles|usa los angeles san francisco seattle las vegas 米国 サンフランシスコ シアトル ラスベガス 西部
+アメリカ|アンカレジ|America/Anchorage|usa alaska anchorage 米国 アラスカ
+アメリカ|ハワイ|Pacific/Honolulu|usa hawaii honolulu 米国 ホノルル
+グアム|グアム|Pacific/Guam|guam
+カナダ|バンクーバー|America/Vancouver|canada vancouver
+カナダ|トロント|America/Toronto|canada toronto montreal モントリオール
+メキシコ|メキシコシティ|America/Mexico_City|mexico
+キューバ|ハバナ|America/Havana|cuba havana
+コロンビア|ボゴタ|America/Bogota|colombia bogota
+ペルー|リマ|America/Lima|peru lima
+チリ|サンティアゴ|America/Santiago|chile santiago
+アルゼンチン|ブエノスアイレス|America/Argentina/Buenos_Aires|argentina buenos aires
+ブラジル|サンパウロ|America/Sao_Paulo|brazil sao paulo rio リオデジャネイロ
+オーストラリア|シドニー|Australia/Sydney|australia sydney melbourne メルボルン 豪州
+オーストラリア|ブリスベン|Australia/Brisbane|australia brisbane gold coast ケアンズ ゴールドコースト 豪州
+オーストラリア|アデレード|Australia/Adelaide|australia adelaide 豪州
+オーストラリア|パース|Australia/Perth|australia perth 豪州
+ニュージーランド|オークランド|Pacific/Auckland|new zealand auckland
+フィジー|スバ|Pacific/Fiji|fiji suva
+ニューカレドニア|ヌメア|Pacific/Noumea|new caledonia noumea
+タヒチ|パペーテ|Pacific/Tahiti|tahiti papeete`.split('\n').map(l=>{const[country,city,tz,en]=l.split('|');return{country,city,tz,en}});
+const HOME={country:'日本',city:'東京',tz:'Asia/Tokyo'};
+const byTz=new Map(PLACES.map(p=>[p.tz,p]));
+
+// 指定した瞬間の UTC との差(ms)。夏時間も反映される
+const fmts={},cache=new Map();
+function off(tz,t){
+  const k=Math.floor(t/Q),id=tz+k;
+  let v=cache.get(id);
+  if(v===undefined){
+    fmts[tz]??=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'});
+    const p={};for(const x of fmts[tz].formatToParts(k*Q))p[x.type]=+x.value;
+    v=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-k*Q;
+    if(cache.size>20000)cache.clear();
+    cache.set(id,v);
+  }
+  return v;
+}
+// 夜・朝・昼・夕: [カード, カードの文字, 帯, 帯の文字]
+const SKY=[['#1b2760','#fff','#101a47','#fff'],['#ffd0b3','#0b1330','#f6a77c','#331203'],['#bfe3fa','#0b1330','#93cdf3','#0b2a42'],['#ffc09a','#0b1330','#f29463','#331203']];
+const sky=h=>SKY[h<5||h>=20?0:h<7?1:h<17?2:3];
+const hourOf=l=>((l%D)+D)%D/H;
+const two=n=>String(n).padStart(2,'0');
+
+let list=['America/New_York','Europe/London','Asia/Singapore','Australia/Sydney','Pacific/Honolulu'],pin=null,bad=false,rows=[],removed=null,undoTimer,raf=0,queued=0;
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const clean=a=>[...new Set(Array.isArray(a)?a:[])].filter(z=>byTz.has(z));
+const mine=store.get(KEY);
+if(Array.isArray(mine))list=clean(mine);
+
+// 変更は「操作」として溜め、保存済みの最新リストに適用してから書き込む。
+// こうすると、もう一方の端末での変更を上書きしない。
+let ops=store.get('jisa.ops')||[],ref=null,busy=false,seen=null;
+const apply=(l,o)=>{
+  const a=l.filter(z=>z!==o.tz);
+  if(o.a==='add')return l.includes(o.tz)?l:(a.splice(o.i??a.length,0,o.tz),a);
+  if(o.a==='move'&&l.includes(o.tz))a.splice(o.i,0,o.tz);
+  return o.a==='move'&&!l.includes(o.tz)?l:a;
+};
+const say=t=>$('sync').textContent=t;
+function change(o){list=apply(list,o);ops.push(o);store.set(KEY,list);store.set('jisa.ops',ops);build();push()}
+function show(l){if(l.join()===list.join())return;list=l;store.set(KEY,l);build()}
+async function push(){
+  if(!ref||busy||!ops.length)return;
+  busy=true;say('同期しています…');
+  try{
+    while(ops.length){
+      const n=ops.length,s=await ref.get();
+      if(s.metadata?.fromCache)throw Error('offline');
+      // まだ何も保存されていなければ、ops は今の list に反映済み
+      const l=s.exists?ops.slice(0,n).reduce(apply,clean(s.data().list)):[...list];
+      await ref.set({list:l});
+      ops.splice(0,n);store.set('jisa.ops',ops);seen=l;
+    }
+    show(seen);say('PCとiPhoneで同期済み');
+  }catch{say('同期を待っています。つながると自動で保存します。')}
+  busy=false;
+}
+async function sync(){
+  say('同期を確認しています…');
+  let db=null,id=null;
+  try{const c=window.claude;if(c?.use){const u=await c.use('user');id=u&&await u.id();db=id&&await c.use('db')}}catch{}
+  if(!db)return say('この端末だけに保存しています。同期するにはClaudeにログインして開いてください。');
+  ref=db.doc('data/users/'+id+'/cities');
+  ref.onSnapshot(s=>{
+    if(s.metadata?.fromCache)return;
+    // 同期機能が入る前にこの端末で登録した国は、最初の一度だけ合流させる
+    if(!store.get('jisa.joined')){
+      store.set('jisa.joined',true);
+      if(Array.isArray(mine)){const has=s.exists?clean(s.data().list):[];ops=[...list.filter(z=>!has.includes(z)).map(tz=>({a:'add',tz})),...ops];store.set('jisa.ops',ops)}
+    }
+    if(s.exists)seen=clean(s.data().list);
+    if(ops.length)return push();
+    if(busy)return;
+    if(s.exists)show(seen);
+    say('PCとiPhoneで同期済み');
+  },()=>say('同期できませんでした。ページを開き直してください。'));
+}
+addEventListener('online',push);setInterval(push,15000);
+
+function build(){
+  const old=document.activeElement?.id==='jp'?$('jp').value:null,was=typed;typed=false;
+  $('list').innerHTML=[HOME,...list.map(z=>byTz.get(z))].map((p,i)=>`<li class="row${i?'':' home'}" data-tz="${p.tz}"><div class="card"><div class="head"><div class="name"><b>${p.country}</b><span>${p.city}</span></div><div class="when">${i?'<b></b>':'<input id="jp" type="text" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="日本の時刻を入力（例 1430）">'}<span class="sub"></span></div>${i?`<div class="tools"><button data-a="up" aria-label="${p.city}を上へ"${i===1?' disabled':''}>↑</button><button data-a="down" aria-label="${p.city}を下へ"${i===list.length?' disabled':''}>↓</button><button class="del" data-a="del" aria-label="${p.city}を削除">削除</button></div>`:''}</div><canvas ${i?'aria-hidden="true"':'tabindex="0" role="slider" aria-label="日本時間を動かす" aria-valuemin="-8760" aria-valuemax="8760"'}></canvas></div></li>`).join('');
+  rows=[...$('list').children].map(el=>({el,tz:el.dataset.tz,card:el.querySelector('.card'),time:el.querySelector('.when b,.when input'),sub:el.querySelector('.sub'),cv:el.querySelector('canvas')}));
+  $('empty').hidden=list.length>0;$('edit').disabled=!list.length;
+  if(!list.length)setEdit(false);
+  if(old!==null){$('jp').focus();$('jp').value=old;typed=was}
+  draw();
+}
+const span=ms=>{const m=Math.round(Math.abs(ms)/6e4),h=Math.floor(m/60);return(h?h+'時間':'')+(m%60||!h?m%60+'分':'')};
+const far=ms=>{const a=Math.abs(ms),n=Math.floor(a/D);return n?n+'日'+(Math.floor(a%D/H)?Math.floor(a%D/H)+'時間':''):span(a)};
+const pxPerHour=()=>Math.min(48,Math.max(29,$('list').clientWidth/12));
+
+function draw(){
+  queued=0;
+  const t=at(),shift=pin===null?0:pin-Date.now(),jp=off(HOME.tz,t),jday=Math.floor((t+jp)/D),pph=pxPerHour(),W=rows[0].cv.clientWidth,dpr=devicePixelRatio||1;
+  for(const r of rows){
+    const o=off(r.tz,t),l=t+o,d=new Date(l),c=sky(hourOf(l)),diff=o-jp,dd=Math.floor(l/D)-jday;
+    r.card.style.background=c[0];r.card.style.color=c[1];
+    const hm=two(d.getUTCHours())+':'+two(d.getUTCMinutes());if(r.tz!==HOME.tz)r.time.textContent=hm;else if(document.activeElement!==r.time)r.time.value=hm;
+    r.sub.textContent=r.tz===HOME.tz?bad?'0:00〜23:59で入力':`${d.getUTCMonth()+1}月${d.getUTCDate()}日(${'日月火水木金土'[d.getUTCDay()]})`:['前日','同日','翌日'][dd+1]+' '+(diff?(diff>0?'+':'−')+span(diff):'時差なし');
+    if(r.tz===HOME.tz){r.cv.setAttribute('aria-valuenow',Math.round(shift/H));r.cv.setAttribute('aria-valuetext',r.sub.textContent+hm)}
+    const w=Math.round(W*dpr),h=Math.round(28*dpr);
+    if(r.cv.width!==w||r.cv.height!==h){r.cv.width=w;r.cv.height=h}
+    const g=r.cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+    g.textAlign='center';
+    const half=W/2/pph*H;
+    for(let u=Math.floor((t-half-H)/Q)*Q;u<t+half+H;u+=Q){
+      const lo=u+off(r.tz,u);if(lo%H)continue;
+      // 1時間を1マスで描く。赤線がマスのどこにあるかで「何分」かもわかる
+      const x=W/2+(u-t)/H*pph,hr=hourOf(lo),day=new Date(lo),k=sky(hr);
+      g.fillStyle=k[2];g.fillRect(x,0,pph+1,28);
+      const m=x+pph/2,e=hr?13:20; // 端と赤線に重なる数字は描かない
+      if(hr%2===0&&m>e&&m<W-e&&Math.abs(m-W/2)>e-2){g.fillStyle=k[3];g.font=`${hr?17:15}px "Bebas Neue",sans-serif`;g.fillText(hr?hr:`${day.getUTCMonth()+1}/${day.getUTCDate()}`,m,20)}
+    }
+  }
+  const s=$('state');s.classList.toggle('moved',pin!==null);s.disabled=pin===null;s.style.opacity=1;
+  s.textContent=pin!==null?`今に戻す\n${far(shift)}${shift>0?'後':'前'}`:'今の時刻';
+}
+const ask=()=>{queued||=requestAnimationFrame(draw)};
+const at=()=>pin??Date.now();
+const limit=v=>{const n=Date.now();return Math.max(n-365*D,Math.min(n+365*D,v))};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+
+function glide(to){ // to: 止める時刻(ms)。null なら現在時刻に戻る
+  cancelAnimationFrame(raf);bad=false;const from=at(),t0=performance.now();
+  if(to!==null)to=limit(to);
+  if(calm.matches){pin=to;return ask()}
+  const step=n=>{const f=Math.min(1,Math.max(0,(n-t0)/320));pin=f<1?from+((to??Date.now())-from)*(1-(1-f)**3):to;ask();if(f<1)raf=requestAnimationFrame(step)};
+  raf=requestAnimationFrame(step);
+}
+// 指を離したら15分刻みに揃える。ほぼ今なら現在時刻に戻す
+const settle=t=>glide(Math.abs(t-Date.now())<Q/2?null:Math.round(t/Q)*Q);
+
+// 日本時間の手入力。1430 / 14:30 / 930 / 9 を受け付け、表示中の日付のまま時刻だけ変える
+function readTime(v){
+  const m=v.normalize('NFKC').trim().match(/^(\d{1,2}):(\d{1,2})$|^(\d{1,2})(\d{2})?$/);
+  if(!m)return null;
+  const h=+(m[1]??m[3]),n=+(m[2]??m[4]??0);
+  return h<24&&n<60?h*60+n:null;
+}
+function applyTime(v){
+  const m=readTime(v);
+  if(m===null){bad=true;return ask()}
+  const o=off(HOME.tz,at());
+  glide(Math.floor((at()+o)/D)*D+m*6e4-o);
+}
+let typed=false;
+$('list').addEventListener('focusin',e=>{if(e.target.id==='jp'){typed=false;bad=false;cancelAnimationFrame(raf);e.target.select()}});
+$('list').addEventListener('input',e=>{if(e.target.id!=='jp')return;typed=true;const v=e.target.value.normalize('NFKC').trim();if(/^\d{4}$|^\d{1,2}:\d{2}$/.test(v))e.target.blur()});
+$('list').addEventListener('focusout',e=>{if(e.target.id!=='jp')return;if(typed)applyTime(e.target.value);typed=false;ask()});
+
+let drag=null;
+$('list').addEventListener('pointerdown',e=>{
+  if(e.button||e.target.closest('button,input'))return;
+  document.activeElement?.id==='jp'&&document.activeElement.blur();
+  bad=false;cancelAnimationFrame(raf);
+  drag={id:e.pointerId,x:e.clientX,s:at(),v:0,lx:e.clientX,lt:e.timeStamp,moved:false};
+});
+addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  if(!drag.moved&&Math.abs(e.clientX-drag.x)<4)return;
+  drag.moved=true;
+  const dt=e.timeStamp-drag.lt;
+  if(dt>0){drag.v=.6*drag.v+.4*(e.clientX-drag.lx)/dt;drag.lx=e.clientX;drag.lt=e.timeStamp}
+  pin=limit(drag.s-(e.clientX-drag.x)/pxPerHour()*H);ask();
+});
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;
+  if(!d.moved)return pin===null?undefined:settle(pin);
+  settle(at()-(e.timeStamp-d.lt<60?Math.max(-1.2,Math.min(1.2,d.v))*160:0)/pxPerHour()*H);
+});
+$('list').addEventListener('keydown',e=>{
+  if(e.target.id==='jp'){if(e.key==='Enter'&&!e.isComposing)e.target.blur();if(e.key==='Escape'){typed=false;e.target.blur()}return}
+  if(e.target.getAttribute('role')!=='slider')return;
+  const k={ArrowLeft:-H,ArrowRight:H,ArrowDown:-H,ArrowUp:H}[e.key];
+  if(k){e.preventDefault();glide(at()+k)}else if(e.key==='Home'){e.preventDefault();glide(null)}
+});
+$('back').onclick=()=>glide(at()-H);
+$('fwd').onclick=()=>glide(at()+H);
+$('state').onclick=()=>glide(null);
+
+function setEdit(on){$('app').classList.toggle('edit',on);$('edit').textContent=on?'完了':'編集';$('edit').setAttribute('aria-pressed',on)}
+$('edit').onclick=()=>setEdit(!$('app').classList.contains('edit'));
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const tz=b.closest('.row').dataset.tz,i=list.indexOf(tz),a=b.dataset.a;
+  if(a==='del'){
+    removed={tz,i};
+    $('undoText').textContent=byTz.get(tz).city+'を削除しました';$('undo').hidden=false;
+    clearTimeout(undoTimer);undoTimer=setTimeout(()=>$('undo').hidden=true,6000);
+  }
+  change(a==='del'?{a:'del',tz}:{a:'move',tz,i:i+(a==='up'?-1:1)});
+  if(a!=='del')(document.querySelector(`[data-tz="${tz}"] [data-a=${a}]:not(:disabled)`)||document.querySelector(`[data-tz="${tz}"] .tools button:not(:disabled)`)).focus();
+});
+$('undoBtn').onclick=()=>{$('undo').hidden=true;if(removed)change({a:'add',...removed});removed=null};
+
+const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));
+function hits(){
+  const q=norm($('q').value.trim()),f=PLACES.filter(p=>norm(p.country+' '+p.city+' '+p.en).includes(q)),t=at();
+  $('hits').innerHTML=f.map(p=>{const has=list.includes(p.tz),d=new Date(t+off(p.tz,t));return`<button data-tz="${p.tz}"${has?' disabled':''}><b>${p.country}</b><span>${p.city}</span>${has?'追加済み':two(d.getUTCHours())+':'+two(d.getUTCMinutes())}</button>`}).join('')||'<p>見つかりません。近くの大きな都市名でも試してください。</p>';
+}
+$('add').onclick=()=>{$('q').value='';hits();$('dlg').showModal();$('hits').scrollTop=0};
+$('close').onclick=()=>$('dlg').close();
+$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+$('q').oninput=hits;
+$('hits').onclick=e=>{const b=e.target.closest('button');if(!b)return;change({a:'add',tz:b.dataset.tz});$('dlg').close();rows.at(-1).el.scrollIntoView({block:'center'})};
+
+const ro=new ResizeObserver(ask);ro.observe($('list'));
+document.fonts?.ready.then(ask);
+setInterval(ask,1000);
+document.addEventListener('visibilitychange',ask);
+build();
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({pin}));
+const restore=d=>{if(Number.isFinite(d?.pin)){pin=limit(d.pin);ask()}};
+hot?.ready?hot.ready(restore):restore(hot?.data);
+sync();
+}
+</script>
+</body>
+</html>
