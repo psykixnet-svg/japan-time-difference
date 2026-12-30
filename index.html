@@ -32,7 +32,7 @@ canvas:focus-visible{outline-offset:2px}
 .when b{display:block;font-family:"Bebas Neue",sans-serif;font-size:43px;line-height:1;font-weight:400;letter-spacing:1px}
 .home .head{height:76px}
 .when input{display:block;width:100%;font-family:"Bebas Neue",sans-serif;font-size:56px;line-height:1;font-weight:400;letter-spacing:1px;height:56px;padding:0;border:0;border-radius:10px;background:none;color:inherit;text-align:right;text-decoration:underline dotted 2px;text-underline-offset:5px;cursor:text;user-select:text;-webkit-user-select:text}
-#sync{padding:14px 16px;margin:0;color:var(--soft);font-size:14px;text-align:center}
+#sync{padding:14px 16px;margin:0;color:var(--soft);font-size:14px;text-align:center}#sync:empty{display:none}
 .tools{display:none;justify-content:flex-end;gap:4px}
 .tools button{padding:0;background:#fff;color:#0b1330}
 .tools .del{background:#c4122a;color:#fff;padding:0 10px}
@@ -213,10 +213,9 @@ async function push(){
   busy=false;
 }
 async function sync(){
-  say('同期を確認しています…');
   let db=null,id=null;
   try{const c=window.claude;if(c?.use){const u=await c.use('user');id=u&&await u.id();db=id&&await c.use('db')}}catch{}
-  if(!db)return say('この端末だけに保存しています。同期するにはClaudeにログインして開いてください。');
+  if(!db)return; // 同期の仕組みがない場所では、端末に保存するだけで何も表示しない
   ref=db.doc('data/users/'+id+'/cities');
   ref.onSnapshot(s=>{
     if(s.metadata?.fromCache)return;
